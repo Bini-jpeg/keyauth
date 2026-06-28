@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>keycheck - auth using keyboard typing</title>
+  <link rel="stylesheet" href="styles/main.css"/>
+</head>
+<body>
+<div id="crt-overlay"></div>
+<div id="terminal">
+
+  <!-- ══ BOOT ══════════════════════════════════════════════════════════════ -->
+  <div id="screen-boot" class="screen active">
+    <div id="boot-wrap">
+      <pre id="boot-text"></pre>
+      <div id="login-line" class="hidden">
+        <span class="g-b">LOGIN:&gt;&nbsp;</span>
+        <input id="username-input" type="text" autocomplete="off" spellcheck="false" maxlength="32"/>
+      </div>
+      <div id="login-err" class="err hidden"></div>
+    </div>
+  </div>
+
+  <!-- ══ MAIN ══════════════════════════════════════════════════════════════ -->
+  <div id="screen-main" class="screen hidden">
+
+    <div id="topbar">
+      <span class="tb-logo">&#9608; keycheck &#9608;</span>
+      <div id="tab-nav">
+        <button class="tab-btn active" data-tab="enroll">[F1] ENROLL</button>
+        <button class="tab-btn" data-tab="auth">[F2] AUTHENTICATE</button>
+        <button class="tab-btn" data-tab="analyze">[F3] ANALYZE</button>
+      </div>
+      <div class="tb-right">
+        <span class="tb-user">USER: <span id="tb-user">--</span></span>
+        <span id="tb-status" class="s-off">&#9632; OFFLINE</span>
+        <button id="btn-logout" class="tb-btn">[ESC] LOGOUT</button>
+      </div>
+    </div>
+
+    <!-- ── ENROLL ──────────────────────────────────────────────────────── -->
+    <div id="tab-enroll" class="tab active">
+      <div class="two-col">
+        <div class="col-main">
+
+          <div class="box">
+            <div class="box-title">ENROLLMENT
+              <span id="sample-badge" class="badge fr">SAMPLE 1/8</span>
+            </div>
+            <div class="dim small" id="focus-label"></div>
+
+            <div class="field-lbl">&gt; TYPE THIS PHRASE:</div>
+            <div id="phrase-box" class="phrase-box"></div>
+
+            <div class="field-lbl">&gt; YOUR INPUT:</div>
+            <textarea id="enroll-ta" class="term-ta" rows="2"
+              autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+              placeholder="click here then start typing..."></textarea>
+
+            <div class="stat-row">
+              <div class="sc"><span id="lv-wpm" class="sv">--</span><br/>WPM</div>
+              <div class="sc"><span id="lv-dwell" class="sv">--</span>ms<br/>DWELL</div>
+              <div class="sc"><span id="lv-flight" class="sv">--</span>ms<br/>FLIGHT</div>
+              <div class="sc"><span id="lv-acc" class="sv">--</span>%<br/>ACC</div>
+            </div>
+
+            <div class="prog-row">
+              <div class="prog-track"><div id="enroll-bar" class="prog-fill"></div></div>
+              <span id="prog-lbl">0 / 8</span>
+            </div>
+
+            <div id="target-chips" class="chip-row hidden">
+              <span class="dim small">TARGETING: </span>
+              <span id="chip-list"></span>
+            </div>
+          </div>
+
+          <div id="train-box" class="box hidden">
+            <div class="box-title">MODEL TRAINING</div>
+            <p id="train-msg" class="small dim">Collected enough samples. Train your model below.</p>
+            <div class="btn-row mt8">
+              <button id="train-btn" class="tbtn">&gt; TRAIN MODEL</button>
+              <span id="train-fb" class="dim small"></span>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="col-side">
+          <div class="box"><div class="box-title">RHYTHM &mdash; FLIGHT TIMES</div>
+            <canvas id="cv-rhythm" width="330" height="65"></canvas></div>
+          <div class="box"><div class="box-title">KEY DWELL HEATMAP</div>
+            <canvas id="cv-kb" width="330" height="115"></canvas></div>
+          <div class="box"><div class="box-title">SAMPLE WPM</div>
+            <canvas id="cv-con" width="330" height="75"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── AUTH ───────────────────────────────────────────────────────── -->
+    <div id="tab-auth" class="tab hidden">
+      <div class="two-col">
+        <div class="col-main">
+          <div class="box">
+            <div class="box-title">AUTHENTICATE &mdash; <span id="auth-user-lbl">--</span></div>
+
+            <div class="field-lbl">&gt; TYPE THIS PHRASE:</div>
+            <div id="auth-phrase-box" class="phrase-box"></div>
+
+            <div class="field-lbl">&gt; YOUR INPUT:</div>
+            <textarea id="auth-ta" class="term-ta" rows="2"
+              autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+              placeholder="click here then type the phrase..."></textarea>
+
+            <!-- Sensitivity slider -->
+            <div class="sens-row">
+              <span class="field-lbl">SENSITIVITY (σ):&nbsp;</span>
+              <input type="range" id="sens-slider" min="1.5" max="4.0" step="0.1" value="2.5"/>
+              <span id="sens-val" class="g-b">2.5σ</span>
+              <span class="dim small">&nbsp;← strict | lenient →</span>
+            </div>
+
+            <!-- Result -->
+            <div id="auth-result" class="auth-result hidden">
+              <div class="result-hdr">
+                <span id="result-icon"></span>
+                <span id="result-verdict"></span>
+                <span id="result-conf" class="dim small"></span>
+              </div>
+              <div class="conf-row">
+                <span class="field-lbl">CONFIDENCE:&nbsp;</span>
+                <div class="conf-track"><div id="conf-fill" class="conf-fill"></div></div>
+                <span id="conf-pct">--</span>
+              </div>
+              <!-- Per-feature breakdown -->
+              <div class="feat-grid" id="feat-grid"></div>
+            </div>
+
+            <div class="btn-row mt8">
+              <button id="auth-again" class="tbtn hidden">&gt; TRY AGAIN</button>
+              <button id="auth-reset" class="tbtn tbtn-warn hidden">&gt; RESET PROFILE</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-side">
+          <div class="box"><div class="box-title">AUTH HISTORY</div>
+            <canvas id="cv-hist" width="330" height="105"></canvas>
+            <div class="stat-row mt6">
+              <div class="sc"><span id="ms-tot" class="sv">0</span><br/>TOTAL</div>
+              <div class="sc"><span id="ms-acc" class="sv grn">0</span><br/>ACCEPT</div>
+              <div class="sc"><span id="ms-rej" class="sv red">0</span><br/>REJECT</div>
+              <div class="sc"><span id="ms-rate" class="sv">--</span><br/>RATE</div>
+            </div>
+          </div>
+          <div class="box"><div class="box-title">LIVE RHYTHM</div>
+            <canvas id="cv-auth-rhythm" width="330" height="65"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ANALYZE ────────────────────────────────────────────────────── -->
+    <div id="tab-analyze" class="tab hidden">
+      <div class="analyze-grid">
+        <div class="box span2">
+          <div class="box-title">TYPING DNA &mdash; ALL SESSIONS OVERLAID</div>
+          <div class="dim small mb6">Tight cluster = consistent rhythm = reliable authentication.</div>
+          <canvas id="cv-dna" width="660" height="95"></canvas>
+        </div>
+        <div class="box"><div class="box-title">MEAN DWELL HEATMAP</div>
+          <canvas id="cv-akb" width="310" height="115"></canvas></div>
+        <div class="box"><div class="box-title">TOP DIGRAPH FLIGHT TIMES</div>
+          <canvas id="cv-dig" width="310" height="190"></canvas></div>
+        <div class="box"><div class="box-title">DWELL DISTRIBUTION</div>
+          <canvas id="cv-dh" width="310" height="155"></canvas></div>
+        <div class="box"><div class="box-title">FLIGHT DISTRIBUTION</div>
+          <canvas id="cv-fh" width="310" height="155"></canvas></div>
+      </div>
+    </div>
+
+  </div><!-- /screen-main -->
+</div><!-- /terminal -->
+
+<div id="statusbar">
+  <span id="status-msg">INITIALISING...</span>
+  <span id="status-clock"></span>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

@@ -5,7 +5,7 @@ An authentication method by how you type on keyboard.
 ## Quick start
 
 ```bash
-git clone https://github.com/yourname/keystroke-auth
+git clone https://github.com/Bini-jpeg/keycheck.git
 cd keystroke-auth
 pip install -r requirements.txt
 cd backend && python main.py

@@ -1,4 +1,4 @@
-# keycheck
+# Keyboard auth
 
 An authentication method by how you type on keyboard.
 
